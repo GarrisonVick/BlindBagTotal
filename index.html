@@ -127,6 +127,8 @@ body.rep{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .tag{display:inline-block;font:600 12px/1 Barlow,sans-serif;padding:4px 8px;border-radius:99px;background:var(--orange);color:#fff;vertical-align:middle;margin-left:6px}
 .grade{flex:none;font:800 34px/1 'Barlow Condensed',sans-serif;width:54px;height:54px;border-radius:12px;display:grid;place-items:center;background:var(--green);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.addp{background:var(--card);border-radius:12px;padding:12px;margin-top:8px}
+.chip.pick{min-height:44px;font-size:17px;font-weight:600;padding:0 18px;border-radius:99px}
 .chip{font-size:14px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
 .chip b{margin-left:5px}
 @media(min-width:700px){.birds{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -154,8 +156,6 @@ body.rep{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
   <section id="rep">
     <h2 style="margin-top:0">Season total <small>swipe for each hunter</small> <label class="rsel" for="repseason">Season<select id="repseason"></select></label></h2>
     <div id="repcards"></div>
-    <h2>Hunt days <small>tap Delete twice to remove a day</small></h2>
-    <ul class="log" id="repdays"></ul>
     <div class="note"><p>A hunt is saved to the season when you tap “Clear all for new day” or remove a hunter. Today’s birds show here live. Grade is average ducks per hunt: A 5+, B 4+, C 2.5+, D 1+. Keep each hunter’s name spelled the same so their days add up. Seasons run July to June. Saved on this phone only.</p></div>
   </section>
   <section id="limcard" class="limcard" hidden>
@@ -165,6 +165,7 @@ body.rep{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 
   <h2>1. Who shot it? <small id="blindsub"></small></h2>
   <div class="hunters" id="hunters"></div>
+  <div class="addp" id="addp" hidden><div class="sg" style="margin-top:0">Who's in the blind?</div><div class="chips" id="crewchips"></div><div class="edit" style="margin-top:10px"><label for="newname">New hunter<input id="newname" type="text" maxlength="20" placeholder="Name" autocomplete="off"></label><button type="button" id="addnew">Add</button><button type="button" id="addcancel">Cancel</button></div></div>
 
   <h2>2. What was it? <small id="forwho"></small></h2>
   <div class="birds" id="quick"></div>
@@ -177,7 +178,7 @@ body.rep{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
   <h2 id="logh">Birds logged</h2>
   <ul class="log" id="log"></ul>
   <div class="edit">
-    <label for="rename">Hunter name<input id="rename" type="text" maxlength="20"></label>
+    <label for="rename">Hunter name<input id="rename" type="text" maxlength="20" list="crewlist" autocomplete="off"></label><datalist id="crewlist"></datalist>
     <button type="button" id="remove">Remove hunter</button>
     <button type="button" id="newday">Clear all for new day</button>
   </div>
@@ -277,6 +278,7 @@ function render(){
  const eb=earlyBM(),L=[['big','Total ducks','6','Everything below counts toward this'],['','Mallards','4','Only 2 hens'],['','Wood ducks','3',''],['','Pintail','3',''],['','Black ducks',eb?'0':'2',eb?'Closed until Nov 21':''],['','Mottled ducks',eb?'0':'1',eb?'Closed until Nov 21':''],['','Canvasbacks','2',''],['','Redheads','2',''],['','Scaup',String(scaupMax()),'2 a day from Jan 8'],['','Fulvous whistling','1',''],['','Teal, gadwall, wigeon, shoveler, ringnecks, divers','6','No cap of their own'],['sec','Sea ducks (count toward the 6)'],['','Sea ducks total','4',''],['','Scoters / eiders / long-tailed','3 each','Only 1 hen eider'],['','Harlequin','0','Closed'],['sec','Separate limits'],['','Mergansers','5','Only 2 hooded'],['','Coots','15',''],['sec','Geese and swans (separate from ducks)'],['','Canada + white-fronted',String(caMax()),st.gzone==='ne'?'Northeast zone: Dec 28–Jan 30':'Resident zone: Oct 15–24, Nov 7–Dec 5, Dec 17–Feb 6. Sept season 15 a day'],['','Snow / Ross\'s geese','25','Nov 7–Mar 10, no possession limit'],['','Brant','1','Dec 28–Jan 30'],['','Tundra swan','1','Per season, permit required. Nov 7–Jan 30']];
  $('limrows').innerHTML=L.map(r=>r[0]==='sec'?`<tr class="sec"><td colspan="3">${r[1]}</td></tr>`:`<tr class="${r[0]}"><td>${esc(r[1])}</td><td>${r[2]}</td><td>${esc(r[3])}</td></tr>`).join('');
  $('limsub').textContent='NC · '+new Date(st.date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · possession 3× daily';
+ $('crewlist').innerHTML=crew().map(n=>`<option value="${esc(n)}">`).join('');
  renderRep();save()}
 const seasonOf=d=>{const[y,m]=d.split('-').map(Number),s=m>=7?y:y-1;return s+'–'+String(s+1).slice(2)};
 const KL=k=>({mal_d:'Mallard drake',mal_h:'Mallard hen',eider_d:'Eider drake',eider_h:'Eider hen'})[k]||(SP[k]?SP[k][0]:k);
@@ -285,6 +287,11 @@ const archive=hs=>{if(!hs.some(h=>h.birds.length))return;hs.forEach(h=>st.hist.p
 const dayRecs=()=>[...st.hist,...(st.hunters.some(h=>h.birds.length)?st.hunters.map(h=>({d:st.date,n:hname(h),b:h.birds.map(key),live:1})):[])];
 const sdate=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const grade=a=>a>=5?'A':a>=4?'B':a>=2.5?'C':a>=1?'D':'F';
+const isReal=n=>n&&!/^Hunter( \d+)?$/i.test(n);
+const remember=n=>{n=(n||'').trim();if(!isReal(n))return;st.crew=st.crew||[];if(!st.crew.some(x=>x.toLowerCase()===n.toLowerCase()))st.crew.push(n);save()};
+const crew=()=>{const m=new Map();[...(st.crew||[]),...st.hist.map(r=>r.n),...st.hunters.map(h=>h.name)].forEach(n=>{n=(n||'').trim();if(isReal(n)&&!m.has(n.toLowerCase()))m.set(n.toLowerCase(),n)});return[...m.values()].sort((a,b)=>a.localeCompare(b))};
+const renderCrew=()=>{const inB=st.hunters.map(h=>hname(h).toLowerCase()),c=crew().filter(n=>!inB.includes(n.toLowerCase()));$('crewchips').innerHTML=c.length?c.map(n=>`<button type="button" class="chip pick" data-pick="${esc(n)}">${esc(n)}</button>`).join(''):'<span class="empty" style="padding:0">Names you add get saved here for next time.</span>'};
+const addHunter=n=>{remember(n);st.hunters.push({name:n,birds:[]});st.sel=st.hunters.length-1;$('addp').hidden=true;say('Added '+n+'.');render()};
 let repSeason=null;
 function renderRep(){
  const all=dayRecs(),cs=seasonOf(st.date),ss=[...new Set([cs,...all.map(r=>seasonOf(r.d))])].sort().reverse();
@@ -297,7 +304,6 @@ function renderRep(){
  const hs=Object.values(H).map(h=>{const dv=Object.entries(h.days),ducks=dv.reduce((a,[,x])=>a+x.ducks,0),all=dv.reduce((a,[,x])=>a+x.all,0),lim=dv.filter(([,x])=>x.ducks>=6).length,best=dv.reduce((a,b)=>b[1].ducks>a[1].ducks?b:a,dv[0]);return{...h,nd:dv.length,ducks,other:all-ducks,lim,best,avg:ducks/dv.length}}).sort((a,b)=>b.ducks-a.ducks||b.avg-a.avg);
  const dk=Object.keys(D).sort().reverse(),tD=dk.reduce((a,d)=>a+D[d].ducks,0),tA=dk.reduce((a,d)=>a+D[d].all,0);
  $('repcards').innerHTML=hs.length?hs.map((h,i)=>`<article class="rc"><div class="top"><div><div class="nm">${esc(h.n)}${i===0&&h.ducks&&hs.length>1?'<span class="tag">Top shot</span>':''}</div><div class="sub">${h.nd} hunt${h.nd>1?'s':''} · best day ${h.best[1].ducks} duck${h.best[1].ducks===1?'':'s'} (${sdate(h.best[0])})</div></div><div class="grade" title="Average ducks per hunt">${grade(h.avg)}</div></div><div class="stats"><div><b>${h.ducks}</b><span>Ducks</span></div><div><b>${h.avg.toFixed(1)}</b><span>Per hunt</span></div><div><b>${h.lim}</b><span>Limits</span></div><div><b>${h.other}</b><span>Geese &amp; other</span></div></div><div class="chips">${Object.entries(h.sp).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="chip">${esc(KL(k))}<b>${n}</b></span>`).join('')}</div></article>`).join(''):'<p class="empty">No birds logged this season yet. Hunts show up here as you log birds.</p>';
- $('repdays').innerHTML=dk.map(d=>{const x=D[d],o=x.all-x.ducks;return `<li><span class="tm">${sdate(d)}</span><span>${x.h.size} hunter${x.h.size>1?'s':''} · ${x.ducks} duck${x.ducks===1?'':'s'}${o?' · '+o+' other':''}${x.live?' · <b>today, in progress</b>':''}</span>${st.hist.some(r=>r.d===d)?`<button type="button" data-dd="${d}">Delete</button>`:'<span></span>'}</li>`}).join('')||'<li class="empty">No hunts yet.</li>';
 }
 let tm=[],ti=0;
 const showT=()=>{const q=$('town').value.trim().toLowerCase(),l=$('tlist');
@@ -312,7 +318,8 @@ $('tlist').addEventListener('pointerdown',e=>{const li=e.target.closest('[data-t
 $('town').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===$('town'))return;$('tlist').hidden=true;$('town').setAttribute('aria-expanded','false');$('town').value=st.town},150));
 document.addEventListener('click',e=>{
  const hc=e.target.closest('[data-h]');if(hc){st.sel=+hc.dataset.h;say('Logging for '+st.hunters[st.sel].name+'.');render();return}
- if(e.target.closest('#add')){st.hunters.push({name:'Hunter '+(st.hunters.length+1),birds:[]});st.sel=st.hunters.length-1;say('Added '+st.hunters[st.sel].name+'.');render();return}
+ if(e.target.closest('#add')){const p=$('addp');p.hidden=!p.hidden;if(!p.hidden){renderCrew();p.scrollIntoView({behavior:'smooth',block:'nearest'})}return}
+ const pk=e.target.closest('[data-pick]');if(pk){addHunter(pk.dataset.pick);return}
  const bb=e.target.closest('[data-sp]');if(bb&&!bb.disabled){const h=st.hunters[st.sel],b={sp:bb.dataset.sp,sex:bb.dataset.sex,t:new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
   const[l,why]=left(h,b);if(!l){say(h.name+' '+why+'.','x');return}
   h.birds.push(b);st.undo.push(st.sel);if(st.undo.length>80)st.undo.shift();
@@ -325,11 +332,14 @@ $('limbtn').onclick=()=>{const c=$('limcard'),o=c.hidden;c.hidden=!o;$('limbtn')
 $('remove').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){archive([st.hunters[st.sel]]);st.hunters.splice(st.sel,1);st.undo=[];b.dataset.ok='';b.textContent='Remove hunter';render()}else{b.dataset.ok=1;b.textContent='Tap again to remove'}};
 $('newday').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){archive(st.hunters);st.hunters.forEach(h=>h.birds=[]);st.undo=[];st.date=today();b.dataset.ok='';b.textContent='Clear all for new day';say('New day. Last hunt saved to Season total.');render()}else{b.dataset.ok=1;b.textContent='Tap again to clear all'}};
 $('rename').oninput=e=>{st.hunters[st.sel].name=e.target.value||'Hunter';render()};
+$('rename').onchange=e=>{remember(e.target.value);render()};
+$('addnew').onclick=()=>{const n=$('newname').value.trim();addHunter(n||'Hunter '+(st.hunters.length+1));$('newname').value=''};
+$('newname').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addnew').click()}};
+$('addcancel').onclick=()=>{$('addp').hidden=true};
 $('zone').onchange=e=>{st.zone=e.target.value;render()};
 $('gzone').onchange=e=>{st.gzone=e.target.value;render()};
 $('repbtn').onclick=()=>{const o=document.body.classList.toggle('rep');$('repbtn').textContent=o?'Back to blind':'Season total';$('repbtn').setAttribute('aria-expanded',String(o));if(o){renderRep();window.scrollTo(0,0)}};
 $('repseason').onchange=e=>{repSeason=e.target.value;renderRep()};
-$('repdays').addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(!b)return;if(b.dataset.ok){st.hist=st.hist.filter(r=>r.d!==b.dataset.dd);save();renderRep()}else{b.dataset.ok=1;b.textContent='Tap again'}});
 $('date').onchange=e=>{if(e.target.value)st.date=e.target.value;render()};
 render();
 }
