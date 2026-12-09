@@ -153,10 +153,7 @@ body.rep{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 <main class="band"><div class="wrap">
   <section id="rep">
     <h2 style="margin-top:0">Season total <small>swipe for each hunter</small> <label class="rsel" for="repseason">Season<select id="repseason"></select></label></h2>
-    <div class="stats" id="repsum"></div>
     <div id="repcards"></div>
-    <h2>Blind totals by species</h2>
-    <div style="overflow-x:auto"><table class="lt"><tbody id="repsp"></tbody></table></div>
     <h2>Hunt days <small>tap Delete twice to remove a day</small></h2>
     <ul class="log" id="repdays"></ul>
     <div class="note"><p>A hunt is saved to the season when you tap “Clear all for new day” or remove a hunter. Today’s birds show here live. Grade is average ducks per hunt: A 5+, B 4+, C 2.5+, D 1+. Keep each hunter’s name spelled the same so their days add up. Seasons run July to June. Saved on this phone only.</p></div>
@@ -299,9 +296,7 @@ function renderRep(){
   r.b.forEach(k=>{h.sp[k]=(h.sp[k]||0)+1;dd.all++;dy.all++;const s=SPT[k]||(SPT[k]={t:0,by:{}});s.t++;s.by[id]=(s.by[id]||0)+1;if(DUCK.includes(k)){dd.ducks++;dy.ducks++}})});
  const hs=Object.values(H).map(h=>{const dv=Object.entries(h.days),ducks=dv.reduce((a,[,x])=>a+x.ducks,0),all=dv.reduce((a,[,x])=>a+x.all,0),lim=dv.filter(([,x])=>x.ducks>=6).length,best=dv.reduce((a,b)=>b[1].ducks>a[1].ducks?b:a,dv[0]);return{...h,nd:dv.length,ducks,other:all-ducks,lim,best,avg:ducks/dv.length}}).sort((a,b)=>b.ducks-a.ducks||b.avg-a.avg);
  const dk=Object.keys(D).sort().reverse(),tD=dk.reduce((a,d)=>a+D[d].ducks,0),tA=dk.reduce((a,d)=>a+D[d].all,0);
- $('repsum').innerHTML=`<div><b>${dk.length}</b><span>Hunt days</span></div><div><b>${tD}</b><span>Ducks</span></div><div><b>${tA-tD}</b><span>Other birds</span></div><div><b>${hs.reduce((a,h)=>a+h.lim,0)}</b><span>Limits filled</span></div>`;
  $('repcards').innerHTML=hs.length?hs.map((h,i)=>`<article class="rc"><div class="top"><div><div class="nm">${esc(h.n)}${i===0&&h.ducks&&hs.length>1?'<span class="tag">Top shot</span>':''}</div><div class="sub">${h.nd} hunt${h.nd>1?'s':''} · best day ${h.best[1].ducks} duck${h.best[1].ducks===1?'':'s'} (${sdate(h.best[0])})</div></div><div class="grade" title="Average ducks per hunt">${grade(h.avg)}</div></div><div class="stats"><div><b>${h.ducks}</b><span>Ducks</span></div><div><b>${h.avg.toFixed(1)}</b><span>Per hunt</span></div><div><b>${h.lim}</b><span>Limits</span></div><div><b>${h.other}</b><span>Geese &amp; other</span></div></div><div class="chips">${Object.entries(h.sp).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="chip">${esc(KL(k))}<b>${n}</b></span>`).join('')}</div></article>`).join(''):'<p class="empty">No birds logged this season yet. Hunts show up here as you log birds.</p>';
- $('repsp').innerHTML=Object.entries(SPT).sort((a,b)=>b[1].t-a[1].t).map(([k,s])=>`<tr><td>${esc(KL(k))}</td><td>${s.t}</td><td>${Object.entries(s.by).sort((a,b)=>b[1]-a[1]).map(([id,n])=>esc(H[id].n)+' '+n).join(' · ')}</td></tr>`).join('')||'<tr><td class="empty">Nothing yet.</td></tr>';
  $('repdays').innerHTML=dk.map(d=>{const x=D[d],o=x.all-x.ducks;return `<li><span class="tm">${sdate(d)}</span><span>${x.h.size} hunter${x.h.size>1?'s':''} · ${x.ducks} duck${x.ducks===1?'':'s'}${o?' · '+o+' other':''}${x.live?' · <b>today, in progress</b>':''}</span>${st.hist.some(r=>r.d===d)?`<button type="button" data-dd="${d}">Delete</button>`:'<span></span>'}</li>`}).join('')||'<li class="empty">No hunts yet.</li>';
 }
 let tm=[],ti=0;
